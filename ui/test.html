@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1e1e2e;
+            color: #e0e0e0;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 5px;
+        }
+        .success { border-left: 4px solid #4caf50; }
+        .error { border-left: 4px solid #f44336; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Brain Viz API Test</h1>
+    
+    <button onclick="testAll()">Run All Tests</button>
+    <button onclick="clearResults()">Clear</button>
+    
+    <div id="results"></div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+        
+        function addResult(message, isSuccess) {
+            const div = document.createElement('div');
+            div.className = `result ${isSuccess ? 'success' : 'error'}`;
+            div.textContent = message;
+            resultsDiv.appendChild(div);
+        }
+        
+        function clearResults() {
+            resultsDiv.innerHTML = '';
+        }
+        
+        async function testAll() {
+            clearResults();
+            addResult(`Testing from: ${window.location.href}`, true);
+            addResult(`Origin: ${window.location.origin}`, true);
+            
+            // Test 1: Root endpoint
+            try {
+                const response = await fetch('/');
+                const data = await response.json();
+                addResult(`✓ Root endpoint: ${data.message}`, true);
+            } catch (error) {
+                addResult(`✗ Root endpoint failed: ${error.message}`, false);
+            }
+            
+            // Test 2: Models API
+            try {
+                const response = await fetch('/api/models');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                addResult(`✓ Models API: Found ${data.models.length} model(s)`, true);
+                data.models.forEach(m => {
+                    addResult(`  - ${m.id}: ${m.layers} layers, ${m.heads} heads`, true);
+                });
+            } catch (error) {
+                addResult(`✗ Models API failed: ${error.message}`, false);
+            }
+            
+            // Test 3: Create session
+            try {
+                const response = await fetch('/api/sessions/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        model_id: 'qwen-0.6b',
+                        prompt: 'test',
+                        use_real_model: false
+                    })
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+                addResult(`✓ Session created: ${data.session_id}`, true);
+            } catch (error) {
+                addResult(`✗ Session creation failed: ${error.message}`, false);
+            }
+            
+            addResult('--- All tests complete ---', true);
+        }
+        
+        // Auto-run on load
+        window.addEventListener('load', testAll);
+    </script>
+</body>
+</html>
+
